@@ -1,0 +1,2 @@
+/usr/bin/ar qc libthermal.a CMakeFiles/thermal.dir/plans/plan.cpp.o CMakeFiles/thermal.dir/plans/reader.cpp.o CMakeFiles/thermal.dir/physics/mesh.cpp.o CMakeFiles/thermal.dir/physics/advance.cpp.o CMakeFiles/thermal.dir/audit/ledger.cpp.o CMakeFiles/thermal.dir/audit/report.cpp.o CMakeFiles/thermal.dir/replay/checkpoint.cpp.o CMakeFiles/thermal.dir/replay/run.cpp.o
+/usr/bin/ranlib libthermal.a

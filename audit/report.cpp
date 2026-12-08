@@ -111,6 +111,24 @@ void write_wall_report(std::ostream& out, const Plan& plan, const ReplayState& s
     }
 }
 
+void write_seam_report(std::ostream& out, const Plan& plan, const ReplayState& state) {
+    numeric_format(out);
+    out << "phase,seam,axis,line,face_start,face_end,material_a,material_b,direction,"
+           "contact_R_m2K_W,exchange_a_to_b_J,into_material_a_J,into_material_b_J\n";
+    for (std::size_t p = 0; p < state.history.size(); ++p) {
+        const auto& phase = state.history[p];
+        for (std::size_t s = 0; s < plan.seams.size(); ++s) {
+            const auto& seam = plan.seams[s];
+            const double exchange = phase.seam_heat.at(s);
+            out << plan.phases[p].name << ',' << seam.name << ',' << seam_axis_name(seam.axis)
+                << ',' << seam.line << ',' << seam.begin << ',' << seam.end << ','
+                << seam.material_a << ',' << seam.material_b << ','
+                << seam.material_a << "->" << seam.material_b << ',' << seam.resistance << ','
+                << exchange << ',' << -exchange << ',' << exchange << '\n';
+        }
+    }
+}
+
 void write_field(std::ostream& out, const Plan& plan, const ReplayState& state) {
     numeric_format(out);
     out << "time_ms,x_index,y_index,x_m,y_m,zone,temperature_K\n";
@@ -128,6 +146,7 @@ void publish_bundle(const fs::path& destination, const Plan& plan, const ReplayS
     BundleStaging stage(destination);
     write_file(stage.path(), "summary.csv", write_summary, plan, state);
     write_file(stage.path(), "patches.csv", write_wall_report, plan, state);
+    write_file(stage.path(), "seams.csv", write_seam_report, plan, state);
     write_file(stage.path(), "field.csv", write_field, plan, state);
     write_file(stage.path(), "checkpoint.txt", write_checkpoint, plan, state);
     stage.commit();

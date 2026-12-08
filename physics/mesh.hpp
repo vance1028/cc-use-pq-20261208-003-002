@@ -6,10 +6,14 @@
 
 namespace thermal {
 
+constexpr std::size_t no_seam = static_cast<std::size_t>(-1);
+
 struct Contact {
     std::size_t a{};
     std::size_t b{};
     double conductance{};
+    // Index into Plan::seams for a seam-tagged internal face, no_seam otherwise.
+    std::size_t seam{no_seam};
 };
 
 struct WallFace {

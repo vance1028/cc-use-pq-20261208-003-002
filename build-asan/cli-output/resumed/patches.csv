@@ -1,0 +1,16 @@
+phase,patch,side,face_start,face_end,condition,incoming_J
+ramp,west_panel,west,0,16,insulated,0
+ramp,rail,east,0,16,temperature,-211.07517325231714
+ramp,floor_pack,south,0,18,flux,3.4559999999999995
+ramp,floor_case,south,18,24,insulated,0
+ramp,roof,north,0,24,convection,-3.316714030134146
+hold,west_panel,west,0,16,convection,-62.902724786663782
+hold,rail,east,0,16,temperature,-355.0211201043486
+hold,floor_pack,south,0,18,insulated,0
+hold,floor_case,south,18,24,flux,-4.9140000000000006
+hold,roof,north,0,24,convection,-9.0667451028303194
+settle,west_panel,west,0,16,convection,-72.887696043632161
+settle,rail,east,0,16,convection,-4.1008932693099744
+settle,floor_pack,south,0,18,insulated,0
+settle,floor_case,south,18,24,insulated,0
+settle,roof,north,0,24,convection,-10.826574851917144

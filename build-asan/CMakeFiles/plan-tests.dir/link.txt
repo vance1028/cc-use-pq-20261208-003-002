@@ -1,0 +1,1 @@
+/usr/bin/clang++-14 -g -fsanitize=address -no-pie "CMakeFiles/plan-tests.dir/tests/plan_tests.cpp.o" -o plan-tests  libthermal.a 

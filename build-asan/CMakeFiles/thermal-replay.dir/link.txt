@@ -1,0 +1,1 @@
+/usr/bin/clang++-14 -g -fsanitize=address -no-pie "CMakeFiles/thermal-replay.dir/app/main.cpp.o" -o thermal-replay  libthermal.a 

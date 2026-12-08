@@ -31,11 +31,14 @@ void sample(const Plan& plan, const std::vector<double>& field, Tick time,
 struct TransferTotals {
     explicit TransferTotals(const Plan& plan)
         : generated(plan.zones.size()), boundary(plan.zones.size()),
-          exchange(plan.zones.size()), patches(plan.patches.size()) {}
+          exchange(plan.zones.size()), patches(plan.patches.size()),
+          seam(plan.seams.size()) {}
     std::vector<long double> generated;
     std::vector<long double> boundary;
     std::vector<long double> exchange;
     std::vector<long double> patches;
+    // Signed seam energy along the declared material_a -> material_b direction.
+    std::vector<long double> seam;
 };
 
 TransferTotals integrate_transfers(const Plan& plan, const Mesh& mesh, const Loads& loads,
@@ -54,10 +57,19 @@ TransferTotals integrate_transfers(const Plan& plan, const Mesh& mesh, const Loa
     for (const auto& link : mesh.contacts) {
         const auto a = plan.cell_zones[link.a];
         const auto b = plan.cell_zones[link.b];
+        const auto into_a = dt * link.conductance * (field[link.b] - field[link.a]);
         if (a != b) {
-            const auto into_a = dt * link.conductance * (field[link.b] - field[link.a]);
             heat.exchange[a] += into_a;
             heat.exchange[b] -= into_a;
+        }
+        if (link.seam != no_seam) {
+            const Seam& seam = plan.seams[link.seam];
+            // q_low_to_high is the energy crossing from the smaller-coordinate
+            // cell (link.a) to the larger-coordinate cell (link.b). The seam
+            // voucher is reported along its declared a -> b direction, which
+            // may run against the coordinate order.
+            const auto q_low_to_high = -into_a;
+            heat.seam[link.seam] += static_cast<long double>(seam.direction_sign) * q_low_to_high;
         }
     }
     return heat;
@@ -88,6 +100,11 @@ void check_totals(const PhaseSummary& phase) {
     if (!close(static_cast<double>(patch_total), static_cast<double>(zone_boundary), scale) ||
         !close(static_cast<double>(zone_exchange), 0, scale)) {
         throw std::runtime_error("patch or inter-zone heat ledger does not reconcile");
+    }
+    for (double voucher : phase.seam_heat) {
+        if (!std::isfinite(voucher)) {
+            throw std::runtime_error("seam voucher is not finite");
+        }
     }
 }
 
@@ -169,6 +186,7 @@ PhaseSummary open_phase(const Plan& plan, const Mesh& mesh, Tick begin, const st
     summary.end = begin;
     summary.zones.resize(plan.zones.size());
     summary.patch_heat.resize(plan.patches.size());
+    summary.seam_heat.assign(plan.seams.size(), 0.0);
     const auto inventory = zone_inventory(plan, mesh, field);
     for (std::size_t id = 0; id < inventory.size(); ++id) {
         summary.zones[id].heat.start = inventory[id];
@@ -211,6 +229,16 @@ void record_step(const Plan& plan, const Mesh& mesh, const Loads& loads, Tick en
     for (std::size_t p = 0; p < phase.patch_heat.size(); ++p) {
         phase.patch_heat[p] += static_cast<double>(transfers.patches[p]);
     }
+    if (phase.seam_heat.size() != plan.seams.size()) {
+        throw std::logic_error("seam ledger dimension mismatch");
+    }
+    for (std::size_t s = 0; s < plan.seams.size(); ++s) {
+        const double value = static_cast<double>(transfers.seam[s]);
+        if (!std::isfinite(value)) {
+            throw std::runtime_error("non-finite seam exchange");
+        }
+        phase.seam_heat[s] += value;
+    }
     sample(plan, field, end, elapsed, phase.zones);
     phase.end = end;
     ++phase.steps;
@@ -225,7 +253,8 @@ void validate_completed_phase(const Plan& plan, std::size_t index, const PhaseSu
     if (frame.end != plan.phase_ends[index] || frame.begin != frame.end - duration ||
         frame.steps != steps || frame.max_iterations > 4000 || frame.max_residual < 0 ||
         !std::isfinite(frame.max_residual) || frame.zones.size() != plan.zones.size() ||
-        frame.patch_heat.size() != plan.patches.size()) {
+        frame.patch_heat.size() != plan.patches.size() ||
+        frame.seam_heat.size() != plan.seams.size()) {
         throw std::runtime_error("invalid completed phase in history");
     }
     check_totals(frame);

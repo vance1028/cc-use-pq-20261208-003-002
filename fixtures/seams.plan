@@ -1,0 +1,51 @@
+# Synthetic battery-cell / enclosure cross-section with two assembly seams.
+# The cell and case rectangles share the vertical internal edge at x = 18
+# (grid line between columns 17 and 18). That edge is declared as two disjoint
+# seams for the same material pair, each with its own area-specific contact
+# resistance: a well-fitted lower half (seam_fit) and a thick resistive
+# gasket upper half (seam_gasket). The material-pair seam form derives the
+# axis, grid line and shared-edge range from the zone rectangles.
+#
+# The warm phase drives heat cell -> case (both seam vouchers positive along
+# cell->case). The long reverse phase holds the case side hot and the cell
+# side cool, so the gradient flips and both seam vouchers change sign; the
+# cool phase lets the assembly relax toward the ambient conditions.
+thermal-plan 1
+mesh 24 16 0.48 0.32 0.03
+step 10000
+zone cell 0 18 0 16 2.1 1.1 1650000 301 312
+zone case 18 24 0 16 16 12 2200000 296 311
+seam seam_fit cell case 0 8 0.0012
+seam seam_gasket cell case 8 16 0.035
+patch west_cell west 0 16
+patch east_case east 0 16
+patch south_cell south 0 18
+patch south_case south 18 24
+patch roof north 0 24
+phase warm 60000
+power cell 150000
+power case 3000
+edge west_cell insulated
+edge east_case temperature 294
+edge south_cell flux 25
+edge south_case insulated
+edge roof convection 295 7
+end
+phase reverse 1200000
+power cell 0
+power case 0
+edge west_cell temperature 285
+edge east_case temperature 345
+edge south_cell insulated
+edge south_case flux -20
+edge roof convection 295 6
+end
+phase cool 300000
+power cell 0
+power case 0
+edge west_cell convection 292 22
+edge east_case convection 294 14
+edge south_cell insulated
+edge south_case insulated
+edge roof convection 295 6
+end

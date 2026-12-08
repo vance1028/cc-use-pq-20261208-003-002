@@ -101,6 +101,11 @@ PhaseSummary read_phase(std::istream& input, const Plan& plan) {
         require(input, "patch");
         read_values(input, patch);
     }
+    frame.seam_heat.resize(plan.seams.size());
+    for (auto& voucher : frame.seam_heat) {
+        require(input, "seam");
+        read_values(input, voucher);
+    }
     require(input, "end");
     return frame;
 }
@@ -124,6 +129,9 @@ void write_checkpoint(std::ostream& output, const Plan& plan, const ReplayState&
         }
         for (auto patch : frame.patch_heat) {
             body << "patch " << patch << '\n';
+        }
+        for (auto voucher : frame.seam_heat) {
+            body << "seam " << voucher << '\n';
         }
         body << "end\n";
     }

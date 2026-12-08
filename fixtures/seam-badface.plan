@@ -1,0 +1,22 @@
+# Explicit seam line 0 is the outer west grid line, not an internal interface;
+# there is no cell on its smaller-coordinate side.
+thermal-plan 1
+mesh 12 8 0.48 0.32 0.03
+step 2000
+zone cell 0 9 0 8 2.1 1.1 1650000 301 312
+zone case 9 12 0 8 16 12 2200000 296 311
+seam ghost x 0 0 8 cell case 0.01
+patch west_cell west 0 8
+patch east_case east 0 8
+patch south_cell south 0 9
+patch south_case south 9 12
+patch roof north 0 12
+phase only 1000
+power cell 0
+power case 0
+edge west_cell insulated
+edge east_case insulated
+edge south_cell insulated
+edge south_case insulated
+edge roof insulated
+end

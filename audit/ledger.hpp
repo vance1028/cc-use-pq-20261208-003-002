@@ -34,6 +34,9 @@ struct PhaseSummary {
     double max_residual{};
     std::vector<ZoneSummary> zones;
     std::vector<double> patch_heat;
+    // Cumulative energy (J) crossing each declared seam along its declared
+    // material_a -> material_b direction; positive means a to b.
+    std::vector<double> seam_heat;
 };
 
 bool balances(const HeatBalance& tally) noexcept;

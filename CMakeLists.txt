@@ -38,9 +38,18 @@ if(BUILD_TESTING)
     add_executable(replay-tests tests/replay_tests.cpp)
     target_link_libraries(replay-tests PRIVATE thermal)
     add_test(NAME replay-ledger COMMAND replay-tests)
+    add_executable(seam-tests tests/seam_tests.cpp)
+    target_link_libraries(seam-tests PRIVATE thermal)
+    add_test(NAME seam-contract COMMAND seam-tests)
     add_test(NAME cli-resume COMMAND ${CMAKE_COMMAND}
         -DPROGRAM=$<TARGET_FILE:thermal-replay>
         -DCASE=${PROJECT_SOURCE_DIR}/fixtures/rack.plan
         -DROOT=${CMAKE_CURRENT_BINARY_DIR}/cli-output
         -P ${PROJECT_SOURCE_DIR}/tests/cli.cmake)
+    add_test(NAME seam-cli COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:thermal-replay>
+        -DCASE=${PROJECT_SOURCE_DIR}/fixtures/seams.plan
+        -DFIXTURE_DIR=${PROJECT_SOURCE_DIR}/fixtures
+        -DROOT=${CMAKE_CURRENT_BINARY_DIR}/seam-cli-output
+        -P ${PROJECT_SOURCE_DIR}/tests/seam_cli.cmake)
 endif()

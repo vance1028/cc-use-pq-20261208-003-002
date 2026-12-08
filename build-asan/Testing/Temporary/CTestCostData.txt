@@ -1,0 +1,7 @@
+plan-contract 3 0.0144767
+independent-reference 3 0.00503343
+replay-ledger 3 0.00464609
+cli-resume 3 0.0940404
+seam-contract 2 0.00863059
+seam-cli 2 0.16937
+---

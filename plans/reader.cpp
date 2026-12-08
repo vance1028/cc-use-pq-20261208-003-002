@@ -29,6 +29,8 @@ public:
 
     bool empty() const noexcept { return cursor_ == tokens_.size(); }
 
+    std::size_t remaining() const noexcept { return tokens_.size() - cursor_; }
+
     const std::string& next(const char* label) {
         if (empty()) {
             throw std::runtime_error(std::string("expected ") + label);
@@ -144,6 +146,8 @@ public:
             read_zone(row);
         } else if (kind == "patch") {
             read_patch(row);
+        } else if (kind == "seam") {
+            read_seam(row);
         } else if (kind == "phase") {
             start_phase(row);
         } else if (kind == "power") {
@@ -218,6 +222,47 @@ private:
         plan_.patches.push_back(std::move(patch));
     }
 
+    // Two spellings are accepted:
+    //   seam NAME AXIS LINE BEGIN END MATERIAL_A MATERIAL_B R   (explicit face)
+    //   seam NAME MATERIAL_A MATERIAL_B BEGIN END R             (shared edge)
+    // Arity after the record keyword distinguishes them.
+    void read_seam(Row& row) {
+        geometry_only();
+        const auto fields = row.remaining();
+        Seam seam;
+        seam.name = row.name();
+        if (fields == 8) {
+            const auto axis = row.next("seam axis (x or y)");
+            if (axis == "x") {
+                seam.axis = SeamAxis::x;
+            } else if (axis == "y") {
+                seam.axis = SeamAxis::y;
+            } else {
+                throw std::runtime_error("unknown seam axis: " + axis);
+            }
+            seam.line = row.integer<std::size_t>("internal grid line");
+            seam.begin = row.integer<std::size_t>("range start");
+            seam.end = row.integer<std::size_t>("range end");
+            seam.material_a = row.next("material on the lower-coordinate side");
+            seam.material_b = row.next("material on the higher-coordinate side");
+            seam.resistance = row.number("area-specific contact resistance");
+            seam.derived = false;
+        } else if (fields == 6) {
+            seam.material_a = row.next("first adjacent material");
+            seam.material_b = row.next("second adjacent material");
+            seam.begin = row.integer<std::size_t>("range start along the shared edge");
+            seam.end = row.integer<std::size_t>("range end along the shared edge");
+            seam.resistance = row.number("area-specific contact resistance");
+            seam.derived = true;
+        } else {
+            throw std::runtime_error("seam expects either "
+                "name axis line begin end material_a material_b resistance or "
+                "name material_a material_b begin end resistance");
+        }
+        declare_name(seams_, plan_.seams, seam.name);
+        plan_.seams.push_back(std::move(seam));
+    }
+
     void start_phase(Row& row) {
         if (active_) {
             throw std::runtime_error("previous phase missing end");
@@ -276,7 +321,7 @@ private:
     }
 
     Plan plan_;
-    NameIndex zones_, patches_, phases_;
+    NameIndex zones_, patches_, seams_, phases_;
     std::vector<bool> source_seen_, edge_seen_;
     bool active_{}, seen_header_{}, seen_grid_{}, seen_step_{};
 };

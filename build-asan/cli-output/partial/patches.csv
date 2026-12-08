@@ -1,0 +1,6 @@
+phase,patch,side,face_start,face_end,condition,incoming_J
+ramp,west_panel,west,0,16,insulated,0
+ramp,rail,east,0,16,temperature,-211.07517325231714
+ramp,floor_pack,south,0,18,flux,3.4559999999999995
+ramp,floor_case,south,18,24,insulated,0
+ramp,roof,north,0,24,convection,-3.316714030134146

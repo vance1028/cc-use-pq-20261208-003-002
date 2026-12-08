@@ -1,0 +1,1 @@
+/usr/bin/clang++-14 -g -fsanitize=address -no-pie "CMakeFiles/seam-tests.dir/tests/seam_tests.cpp.o" -o seam-tests  libthermal.a 

@@ -1,0 +1,16 @@
+phase,patch,side,face_start,face_end,condition,incoming_J
+warm,west_cell,west,0,16,insulated,0
+warm,east_case,east,0,16,temperature,-929.50743332540628
+warm,south_cell,south,0,18,flux,16.199999999999999
+warm,south_case,south,18,24,insulated,0
+warm,roof,north,0,24,convection,-40.112286372958962
+reverse,west_cell,west,0,16,temperature,-14705.940826097994
+reverse,east_case,east,0,16,temperature,102515.09577161745
+reverse,south_cell,south,0,18,insulated,0
+reverse,south_case,south,18,24,flux,-86.399999999999906
+reverse,roof,north,0,24,convection,-1401.2825917071036
+cool,west_cell,west,0,16,convection,90.049786362670119
+cool,east_case,east,0,16,convection,-1721.505164792196
+cool,south_cell,south,0,18,insulated,0
+cool,south_case,south,18,24,insulated,0
+cool,roof,north,0,24,convection,-399.39649778053393

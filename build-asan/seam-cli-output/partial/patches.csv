@@ -1,0 +1,6 @@
+phase,patch,side,face_start,face_end,condition,incoming_J
+warm,west_cell,west,0,16,insulated,0
+warm,east_case,east,0,16,temperature,-929.50743332540628
+warm,south_cell,south,0,18,flux,16.199999999999999
+warm,south_case,south,18,24,insulated,0
+warm,roof,north,0,24,convection,-40.112286372958962

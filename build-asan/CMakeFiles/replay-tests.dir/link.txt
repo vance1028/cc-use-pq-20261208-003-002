@@ -1,0 +1,1 @@
+/usr/bin/clang++-14 -g -fsanitize=address -no-pie "CMakeFiles/replay-tests.dir/tests/replay_tests.cpp.o" -o replay-tests  libthermal.a 

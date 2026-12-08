@@ -9,8 +9,23 @@ bool normal_x(Side side) {
     return side == Side::west || side == Side::east;
 }
 
-double face_conductance(double half_width, double area, double left, double right) {
-    return area / (half_width / left + half_width / right);
+// Series resistance across one internal face: the two adjacent half-cells plus
+// the declared area-specific seam resistance. A zero added resistance (or an
+// untagged face) reproduces the original two-material conductance exactly.
+double contact_conductance(const Plan& plan, std::size_t a, std::size_t b,
+                           bool x_axis, std::size_t seam_id) {
+    const auto& left = plan.zones[plan.cell_zones[a]];
+    const auto& right = plan.zones[plan.cell_zones[b]];
+    const auto& g = plan.grid;
+    const double added = seam_id == no_seam ? 0.0 : plan.seams[seam_id].resistance;
+    if (x_axis) {
+        const double area = g.dy() * g.depth;
+        const double half = g.dx() / 2;
+        return area / (half / left.kx + added + half / right.kx);
+    }
+    const double area = g.dx() * g.depth;
+    const double half = g.dy() / 2;
+    return area / (half / left.ky + added + half / right.ky);
 }
 
 std::size_t wall_cell(const Grid& grid, Side side, std::size_t offset) {
@@ -23,17 +38,10 @@ std::size_t wall_cell(const Grid& grid, Side side, std::size_t offset) {
     throw std::logic_error("invalid wall side");
 }
 
-void add_contact(const Plan& plan, Mesh& mesh, std::size_t a, std::size_t b, bool x_axis) {
-    const auto& left = plan.zones[plan.cell_zones[a]];
-    const auto& right = plan.zones[plan.cell_zones[b]];
-    const auto& g = plan.grid;
-    double conductance;
-    if (x_axis) {
-        conductance = face_conductance(g.dx() / 2, g.dy() * g.depth, left.kx, right.kx);
-    } else {
-        conductance = face_conductance(g.dy() / 2, g.dx() * g.depth, left.ky, right.ky);
-    }
-    mesh.contacts.push_back({a, b, conductance});
+void add_contact(const Plan& plan, Mesh& mesh, std::size_t a, std::size_t b,
+                  bool x_axis, std::size_t seam_id) {
+    mesh.contacts.push_back(
+        {a, b, contact_conductance(plan, a, b, x_axis, seam_id), seam_id});
 }
 
 WallLaw wall_law(const WallFace& face, const Boundary& bc) {
@@ -61,15 +69,38 @@ Mesh build_mesh(const Plan& plan) {
     mesh.capacities.resize(g.size());
     mesh.contacts.reserve(g.ny * (g.nx - 1) + g.nx * (g.ny - 1));
     mesh.walls.reserve(2 * (g.nx + g.ny));
+
+    // Map every claimed internal face to its seam id. Validation guarantees
+    // the ranges are disjoint and resolve to the declared materials.
+    std::vector<int> seam_of;
+    if (!plan.seams.empty()) {
+        seam_of.assign(internal_face_count(g), -1);
+        for (std::size_t sid = 0; sid < plan.seams.size(); ++sid) {
+            const Seam& seam = plan.seams[sid];
+            for (std::size_t along = seam.begin; along < seam.end; ++along) {
+                const std::size_t face = seam.axis == SeamAxis::x
+                    ? internal_face_index_x(g, seam.line, along)
+                    : internal_face_index_y(g, seam.line, along);
+                seam_of[face] = static_cast<int>(sid);
+            }
+        }
+    }
+    const auto seam_id_at = [&](std::size_t face) -> std::size_t {
+        return seam_of.empty() ? no_seam
+                               : static_cast<std::size_t>(seam_of[face]);
+    };
+
     for (std::size_t j = 0; j < g.ny; ++j) {
         for (std::size_t i = 0; i < g.nx; ++i) {
             const auto a = g.index(i, j);
             mesh.capacities[a] = g.volume() * plan.zones[plan.cell_zones[a]].capacity;
             if (i + 1 < g.nx) {
-                add_contact(plan, mesh, a, a + 1, true);
+                const auto sid = seam_id_at(internal_face_index_x(g, i + 1, j));
+                add_contact(plan, mesh, a, a + 1, true, sid);
             }
             if (j + 1 < g.ny) {
-                add_contact(plan, mesh, a, a + g.nx, false);
+                const auto sid = seam_id_at(internal_face_index_y(g, j + 1, i));
+                add_contact(plan, mesh, a, a + g.nx, false, sid);
             }
         }
     }
